@@ -10,7 +10,8 @@ Legend: ✅ done · 🟡 partial/simulated · ⬜ planned
 - ✅ AR placement (Quick Look / WebXR / Scene Viewer) with the configured model
 - ✅ Order board for staff (v0.1 cashier dashboard ported), cross-tab real-time, v0.1 data migration
 - ✅ 26 unit tests; production build; meshopt GLB pipeline
-- 🟡 Photoreal models (procedural placeholders shipped; asset contract and pipeline ready)
+- ✅ Asset pipeline: contract, procedural detail textures, `assets:validate` (QA), `assets:optimize`, `docs/ASSET_GUIDE.md`
+- 🟡 Photoreal models (procedural placeholders shipped; need a 3D artist or photogrammetry per SKU)
 - 🟡 Real-time (same-browser only), QRIS (simulation), table tokens (static)
 
 ## Phase 2 — Backend, Cashier POS, Kitchen Display

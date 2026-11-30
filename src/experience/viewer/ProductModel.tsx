@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { buildProcedural } from '../assets/procedural';
-import { NODE } from '../core/contract';
+import { REQUIRED_NODES } from '../core/contract';
 import type { ExperienceDescriptor, VisualState } from '../core/types';
 import { indexRig } from '../configuration/applyVisualState';
 import { useVisualAnimator } from '../animation/useVisualAnimator';
@@ -17,16 +17,9 @@ interface ModelProps {
   onSource?: (source: 'glb' | 'procedural') => void;
 }
 
-const EXPECTED: Record<ExperienceDescriptor['kind'], string[]> = {
-  'iced-cup': [NODE.glass, NODE.liquidTop, NODE.liquidBase, NODE.ice(0)],
-  'hot-mug': [NODE.vessel, NODE.liquidTop, NODE.foam],
-  croissant: [NODE.pastry],
-  'pain-au-chocolat': [NODE.pastry, NODE.chocolate],
-};
-
 /** Shared: index the rig, run the configurator animation and the entrance. */
 function Rigged({ root, descriptor, state, profile }: { root: THREE.Object3D } & ModelProps) {
-  const rig = useMemo(() => indexRig(root, EXPECTED[descriptor.kind]), [root, descriptor.kind]);
+  const rig = useMemo(() => indexRig(root, REQUIRED_NODES[descriptor.kind]), [root, descriptor.kind]);
   const entrance = useRef<THREE.Group>(null);
   const t = useRef(0);
 
