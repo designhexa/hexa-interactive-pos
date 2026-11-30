@@ -40,6 +40,6 @@ See **ARCHITECTURE.md** for the structure and the Experience Engine, and **ROADM
 ## Deploy (Vercel)
 1. vercel.com → **Add New → Project** → import `designhexa/hexa-interactive-pos` (Vercel's GitHub app needs access to this private repo).
 2. Production branch: `main`. Framework preset: Vite (already set in `vercel.json`). No environment variables are required.
-3. `vercel.json` provides the SPA fallback (so `/menu`, `/t/:token`, `/staff/orders` work on refresh), long-lived caching for hashed assets and GLBs, and a Permissions-Policy that allows camera (QR scan) and AR.
+3. Only `main` is deployed (`git.deploymentEnabled`); other branches and PRs do not create previews. `vercel.json` provides the SPA fallback (so `/menu`, `/t/:token`, `/staff/orders` work on refresh), long-lived caching for hashed assets and GLBs, and a Permissions-Policy that allows camera (QR scan) and AR.
 
 > The deployed demo still uses the simulated backend: orders live in each visitor's own browser (see "What is real, what is simulated"). Do not present it to customers as a live ordering system until Phase 2.
