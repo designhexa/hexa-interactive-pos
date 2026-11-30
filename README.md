@@ -36,3 +36,10 @@ Orders saved by the v0.1 prototype (`localStorage["orders"]`) are migrated autom
 ![Customer flow](docs/mobile-flow.png)
 
 See **ARCHITECTURE.md** for the structure and the Experience Engine, and **ROADMAP.md** for phases.
+
+## Deploy (Vercel)
+1. vercel.com → **Add New → Project** → import `designhexa/hexa-interactive-pos` (Vercel's GitHub app needs access to this private repo).
+2. Production branch: `main`. Framework preset: Vite (already set in `vercel.json`). No environment variables are required.
+3. `vercel.json` provides the SPA fallback (so `/menu`, `/t/:token`, `/staff/orders` work on refresh), long-lived caching for hashed assets and GLBs, and a Permissions-Policy that allows camera (QR scan) and AR.
+
+> The deployed demo still uses the simulated backend: orders live in each visitor's own browser (see "What is real, what is simulated"). Do not present it to customers as a live ordering system until Phase 2.
