@@ -17,6 +17,7 @@ import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { bakeTextures } from './lib/proceduralTextures';
 
 // GLTFExporter (binary) uses FileReader, which Node lacks.
 class NodeFileReader {
@@ -54,12 +55,23 @@ const warn = console.warn;
 console.warn = (...a: unknown[]) => (String(a[0]).includes('normalized normal') ? undefined : warn(...a));
 io.setLogger({ debug() {}, info() {}, warn: (m: string) => warn(m), error: (m: string) => warn(m) } as never);
 
+const tex = bakeTextures(256);
+
 for (const d of Object.values(EXPERIENCES)) {
   const scene = new THREE.Scene();
   scene.add(buildProcedural(d.kind, d.base));
   const raw = new Uint8Array((await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer);
   // Same optimisation pass a production asset gets: weld, dedup, meshopt (EXT_meshopt_compression).
   const doc = await io.readBinary(raw);
+  // Detail maps are neutral (grey / normal) so the configurator's colour tint still decides the hue.
+  const root = doc.getRoot();
+  const mk = (name: string, png: Uint8Array) => root.listTextures().find((t) => t.getName() === name) ?? doc.createTexture(name).setImage(png).setMimeType('image/png');
+  for (const m of root.listMaterials()) {
+    if (m.getName() === 'M_Crust') {
+      m.setBaseColorTexture(mk('crust_albedo', tex.crustAlbedo)).setNormalTexture(mk('crust_normal', tex.crustNormal)).setNormalScale(0.9);
+    }
+    if (m.getName() === 'M_Ice') m.setNormalTexture(mk('ice_normal', tex.iceNormal)).setNormalScale(0.5);
+  }
   await doc.transform(weld(),
     // Never merge materials: their names are part of the configurator contract.
     dedup({ propertyTypes: [PropertyType.ACCESSOR, PropertyType.MESH, PropertyType.TEXTURE] }),

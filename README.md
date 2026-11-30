@@ -7,7 +7,9 @@ npm install
 npm run dev            # http://localhost:5173
 npm test               # 26 unit tests (domain, services, experience engine)
 npm run build          # type-check + production build
-npm run assets:models  # re-bake placeholder GLBs into public/models
+npm run assets:models    # re-bake placeholder GLBs (with baked detail textures) into public/models
+npm run assets:validate  # QA every GLB: contract nodes, real-world scale, budget
+npm run assets:optimize -- in.glb out.glb   # weld/dedup/meshopt for a new model
 ```
 
 **Try the full loop:** open `/` → pick a table (or open `/t/RK04-5FA4` as if you scanned the QR on table 04) → open a product, rotate/zoom it and change options → add to cart → checkout → place the order. Then open `/staff/orders` **in another tab** and advance the status. The customer's tracking page updates live.
@@ -18,7 +20,7 @@ npm run assets:models  # re-bake placeholder GLBs into public/models
 |---|---|---|
 | 3D viewer (rotate 360°, pinch/wheel zoom, keyboard, auto-rotate) | ✅ Real | R3F + camera-controls, lazy-loaded, paused when off-screen |
 | GLB loading + live configurator | ✅ Real | `useGLTF` + meshopt; options animate named nodes and materials |
-| **Photoreal product models** | ⚠️ **Placeholder** | GLBs are *baked from procedural shapes* (`npm run assets:models`). Drop real GLBs that follow the node contract into `public/models/` and no code changes are needed |
+| **Photoreal product models** | ⚠️ **Placeholder** | GLBs are *baked from procedural shapes* with procedural detail textures (`npm run assets:models`). They look polished but are **not photographic**. A validated pipeline for real models is ready: see `docs/ASSET_GUIDE.md` (brief for a 3D artist, `assets:optimize`, `assets:validate`) |
 | AR placement | ✅ Real, device-dependent | `<model-viewer>`: iOS Quick Look, Android WebXR (ARCore), Scene Viewer fallback. Exports *your configuration* to GLB on the device. Desktop shows a 3D preview + "not supported" |
 | QR table entry `/t/:token` | ✅ Real routing / ⚠️ static tokens | Tokens are hard-coded and unsigned. Production tokens must be signed by the backend |
 | In-app QR scanner `/scan` | ✅ Real where supported | Native `BarcodeDetector` (Chrome/Android). Falls back to the phone camera app or manual entry |

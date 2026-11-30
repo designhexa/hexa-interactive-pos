@@ -56,6 +56,8 @@ RadioPill → ProductDetail state {ice: 'less'}
 ```
 
 ### Replacing placeholders with photoreal models
+Full brief for 3D artists: `docs/ASSET_GUIDE.md`. QA: `npm run assets:validate` (fails on missing nodes, wrong scale, over-budget).
+
 1. Model in Blender at 1 unit = 5 cm. Name the nodes and materials as in `core/contract.ts`. Keep animated nodes (Liquid_Top, Ice_n) as **empty parents** of their meshes.
 2. Export a GLB, then run `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress ktx2` (Meshopt only, no Draco, so no decoder download from a CDN).
 3. Save it as `public/models/<experience-id>.glb`. In dev mode, the console lists any contract nodes the model is missing.

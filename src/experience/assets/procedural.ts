@@ -212,6 +212,13 @@ function buildHotMug(state: VisualState) {
 }
 
 /* -------------------------------------------------------------- pastry */
+/** Tile a geometry's UVs so baked detail textures repeat at a realistic scale. */
+function scaleUV(geo: THREE.BufferGeometry, su: number, sv: number) {
+  const uv = geo.attributes.uv as THREE.BufferAttribute | undefined;
+  if (!uv) return;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+}
+
 function plateFor(root: THREE.Group) {
   const plate = mesh(
     NODE.plate,
@@ -264,6 +271,7 @@ function buildCroissant(state: VisualState) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+  scaleUV(geo, 2.2, 1.6); // tile the baked crust detail maps along/around the crescent
   const crust = std(MATERIAL.crust, state.topColor, { roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.45, vertexColors: true });
   pastry.add(mesh('Crescent', geo, crust));
   pastry.position.y = 0.06;
@@ -280,11 +288,15 @@ function buildPainAuChocolat(state: VisualState) {
   const crust = std(MATERIAL.crust, state.topColor, { roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.5 });
   const choc = std(MATERIAL.chocolate, state.baseColor, { roughness: 0.35, clearcoat: 0.6 });
 
-  const body = mesh('Body', new RoundedBoxGeometry(1.75, 0.58, 1.05, 3, 0.24), crust);
+  const bodyGeo = new RoundedBoxGeometry(1.75, 0.58, 1.05, 3, 0.24);
+  scaleUV(bodyGeo, 2, 2);
+  const body = mesh('Body', bodyGeo, crust);
   body.position.y = 0.3;
   pastry.add(body);
   [-0.34, 0, 0.34].forEach((z, i) => {
-    const fold = mesh(`Fold_${i}`, new RoundedBoxGeometry(1.66, 0.2, 0.34, 3, 0.09), crust);
+    const foldGeo = new RoundedBoxGeometry(1.66, 0.2, 0.34, 3, 0.09);
+    scaleUV(foldGeo, 2, 1);
+    const fold = mesh(`Fold_${i}`, foldGeo, crust);
     fold.position.set(0, 0.6 - Math.abs(z) * 0.12, z);
     fold.rotation.x = z * 0.25;
     pastry.add(fold);
