@@ -73,8 +73,8 @@ export const EXPERIENCES: Record<string, ExperienceDescriptor> = {
     kind: 'iced-cup',
     modelUrl: glb('iced-americano'),
     assetQuality: 'procedural-placeholder',
-    base: iced({ topColor: '#2a170c', baseColor: '#3a2213' }),
-    bindings: icedBindings({ 'shot:double': { topColor: '#1d0f07', baseColor: '#2a170c' } }),
+    base: iced({ topColor: '#1a0d05', baseColor: '#2b160a' }),
+    bindings: icedBindings({ 'shot:double': { topColor: '#120904', baseColor: '#1f0f06' } }),
     stage: icedStage,
     alt: 'Gelas kaca berisi kopi hitam bening dengan es batu.',
   },
@@ -118,7 +118,7 @@ export const EXPERIENCES: Record<string, ExperienceDescriptor> = {
     modelUrl: glb('butter-croissant'),
     assetQuality: 'procedural-placeholder',
     base: {
-      topColor: '#c98b3b',
+      topColor: '#d9a45a',
       baseColor: '#8a5320',
       accentColor: '#f2e6d3',
       accentVisible: false,
@@ -138,7 +138,7 @@ export const EXPERIENCES: Record<string, ExperienceDescriptor> = {
     modelUrl: glb('pain-au-chocolat'),
     assetQuality: 'procedural-placeholder',
     base: {
-      topColor: '#c07d36',
+      topColor: '#d09650',
       baseColor: '#3b2416',
       accentColor: '#f2e6d3',
       accentVisible: false,

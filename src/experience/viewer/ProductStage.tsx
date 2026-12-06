@@ -1,5 +1,6 @@
 import { useProgress } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
+import { NeutralToneMapping } from 'three';
 import { Minus, Pause, Play, Plus, RotateCcw, RotateCw, Rotate3D } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -107,7 +108,8 @@ export default function ProductStage({ descriptor, chosen, className, actions }:
         className="!absolute inset-0 touch-none"
         dpr={dpr}
         frameloop={live ? 'always' : 'never'}
-        gl={{ antialias: profile.antialias, alpha: true, powerPreference: 'high-performance' }}
+        // Khronos PBR Neutral keeps product colours true (ACES greys out dark coffee and desaturates caramel).
+        gl={{ antialias: profile.antialias, alpha: true, powerPreference: 'high-performance', toneMapping: NeutralToneMapping }}
         camera={{ fov: 30, near: 0.1, far: 60, position: [3, 3, 7] }}
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >

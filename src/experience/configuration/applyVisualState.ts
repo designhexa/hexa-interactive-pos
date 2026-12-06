@@ -78,7 +78,10 @@ export function applyAnimatedVisual(rig: RigIndex, v: AnimatedVisual) {
 
   m[MATERIAL.liquidTop]?.color.copy(v.topColor);
   m[MATERIAL.liquidBase]?.color.copy(v.baseColor);
-  m[MATERIAL.liquidMid]?.color.copy(tmpA.copy(v.topColor).lerp(tmpB.copy(v.baseColor), 0.55));
+  // base→top gradient: A is mostly base, B mostly top, Mid sits in between
+  m[MATERIAL.liquidMidA]?.color.copy(tmpA.copy(v.baseColor).lerp(tmpB.copy(v.topColor), 0.28));
+  m[MATERIAL.liquidMid]?.color.copy(tmpA.copy(v.baseColor).lerp(tmpB.copy(v.topColor), 0.5));
+  m[MATERIAL.liquidMidB]?.color.copy(tmpA.copy(v.baseColor).lerp(tmpB.copy(v.topColor), 0.74));
   m[MATERIAL.accent]?.color.copy(v.accentColor);
   m[MATERIAL.foam]?.color.copy(v.accentColor);
   m[MATERIAL.crust]?.color.copy(v.topColor);

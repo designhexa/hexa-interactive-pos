@@ -15,7 +15,7 @@ export function optimizeForProfile(root: THREE.Object3D, profile: QualityProfile
       const isIce = mat.name === 'M_Ice';
       mat.transmission = 0;
       mat.transparent = true;
-      mat.opacity = isIce ? 0.72 : 0.2;
+      mat.opacity = isIce ? 0.5 : 0.2;
       mat.depthWrite = false;
       mat.roughness = Math.min(mat.roughness, 0.1);
       mesh.castShadow = false;
