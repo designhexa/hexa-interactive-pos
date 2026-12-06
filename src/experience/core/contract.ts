@@ -27,6 +27,9 @@ export const MATERIAL = {
   glass: 'M_Glass',
   liquidBase: 'M_Liquid_Base',
   liquidMid: 'M_Liquid_Mid',
+  /** Optional extra gradient slices (lerped 25 % / 75 % base→top). */
+  liquidMidA: 'M_Liquid_Mid_A',
+  liquidMidB: 'M_Liquid_Mid_B',
   liquidTop: 'M_Liquid_Top',
   ice: 'M_Ice',
   accent: 'M_Accent',

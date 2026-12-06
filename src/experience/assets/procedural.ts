@@ -39,8 +39,11 @@ export const LIQUID_SURFACE = 1.95;
 const TOP_LAYER = 0.42;
 
 /** A frustum slice of liquid that hugs the inner glass wall between y0..y1. */
-function liquidSlice(y0: number, y1: number, inset = 0.012) {
-  const g = new THREE.CylinderGeometry(rIn(y1) - inset, rIn(y0) - inset, y1 - y0, 48, 1);
+/** Gap between liquid and inner glass wall — syrup streaks live in this gap. */
+const WALL_GAP = 0.035;
+
+function liquidSlice(y0: number, y1: number, inset = WALL_GAP, openEnded = false) {
+  const g = new THREE.CylinderGeometry(rIn(y1) - inset, rIn(y0) - inset, y1 - y0, 48, 1, openEnded);
   g.translate(0, (y1 - y0) / 2 + y0, 0);
   return g;
 }
@@ -91,13 +94,21 @@ function buildIcedCup(state: VisualState) {
   glass.castShadow = false;
   root.add(glass);
 
-  const liquid = { roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 };
-  root.add(mesh(NODE.liquidBase, liquidSlice(BASE_T + 0.004, 1.3), std(MATERIAL.liquidBase, state.baseColor, liquid)));
-  root.add(mesh(NODE.liquidMid, liquidSlice(1.28, 1.56, 0.0115), std(MATERIAL.liquidMid, state.topColor, liquid)));
+  // Matte-ish liquid: low clearcoat/specular so dark coffee stays brown instead of washing out grey.
+  const liquid = { roughness: 0.42, clearcoat: 0.12, clearcoatRoughness: 0.35, specularIntensity: 0.45 };
+  root.add(mesh(NODE.liquidBase, liquidSlice(BASE_T + 0.004, 1.2, WALL_GAP, true), std(MATERIAL.liquidBase, state.baseColor, liquid)));
+  const floor = mesh(`${NODE.liquidBase}_Floor`, new THREE.CircleGeometry(R_IN_BOTTOM - WALL_GAP, 48), std(MATERIAL.liquidBase, state.baseColor, liquid));
+  floor.rotation.x = Math.PI / 2;
+  floor.position.y = BASE_T + 0.004;
+  root.add(floor);
+  // Three thin slices fake the soft milk→espresso gradient (colours are lerped by the configurator).
+  root.add(mesh(`${NODE.liquidMid}_A`, liquidSlice(1.2, 1.31, WALL_GAP, true), std(MATERIAL.liquidMidA, state.baseColor, liquid)));
+  root.add(mesh(NODE.liquidMid, liquidSlice(1.31, 1.42, WALL_GAP, true), std(MATERIAL.liquidMid, state.topColor, liquid)));
+  root.add(mesh(`${NODE.liquidMid}_B`, liquidSlice(1.42, LIQUID_SURFACE - TOP_LAYER, WALL_GAP, true), std(MATERIAL.liquidMidB, state.topColor, liquid)));
 
   // Top layer is built hanging down from the surface so scale.y = topDepth
   // thickens it downward (double shot) without moving the surface.
-  const topGeo = new THREE.CylinderGeometry(rIn(LIQUID_SURFACE) - 0.011, rIn(LIQUID_SURFACE - TOP_LAYER) - 0.011, TOP_LAYER, 48);
+  const topGeo = new THREE.CylinderGeometry(rIn(LIQUID_SURFACE) - WALL_GAP + 0.003, rIn(LIQUID_SURFACE - TOP_LAYER) - WALL_GAP + 0.003, TOP_LAYER, 48);
   topGeo.translate(0, -TOP_LAYER / 2, 0);
   // Wrapped in a plain node: mesh nodes may get a dequantisation transform
   // from the asset optimiser, so animated transforms live on the parent.
@@ -107,39 +118,63 @@ function buildIcedCup(state: VisualState) {
   top.add(mesh(`${NODE.liquidTop}_Mesh`, topGeo, std(MATERIAL.liquidTop, state.topColor, liquid)));
   root.add(top);
 
-  const iceGeo = new RoundedBoxGeometry(0.34, 0.32, 0.34, 3, 0.07);
-  const iceMat = std(MATERIAL.ice, '#eef8fb', {
-    roughness: 0.12,
-    transmission: 0.9,
-    thickness: 0.3,
+  const iceGeo = new RoundedBoxGeometry(0.36, 0.33, 0.34, 4, 0.085);
+  const iceMat = std(MATERIAL.ice, '#e4f4f9', {
+    roughness: 0.1,
+    transmission: 0.92,
+    thickness: 0.35,
     ior: 1.31,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.9,
+    specularIntensity: 1,
   });
   ICE_LAYOUT.slice(0, MAX_ICE).forEach(([x, y, z, r], i) => {
     const cube = new THREE.Group();
     cube.name = NODE.ice(i);
-    cube.position.set(x, y, z);
+    cube.position.set(x, y - 0.1, z); // cubes sit partly submerged at the surface
     cube.rotation.set(r * 0.6, r, r * 0.35);
+    cube.scale.setScalar(0.9 + ((i * 7) % 4) * 0.05);
     cube.add(mesh(`${NODE.ice(i)}_Mesh`, iceGeo, iceMat));
     root.add(cube);
   });
 
-  // Caramel / syrup streaks clinging to the inner wall.
+  // Caramel / syrup: tapered streaks running down the inner wall, ending in a drop.
   const drizzle = new THREE.Group();
   drizzle.name = NODE.drizzle;
-  const accent = std(MATERIAL.accent, state.accentColor, { roughness: 0.18, clearcoat: 1 });
-  for (let k = 0; k < 6; k++) {
-    const theta = (k / 6) * Math.PI * 2 + 0.3;
-    const len = 1.1 + ((k * 37) % 5) * 0.16;
+  const accent = std(MATERIAL.accent, state.accentColor, { roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+  for (let k = 0; k < 7; k++) {
+    const theta = (k / 7) * Math.PI * 2 + 0.35;
+    const top = LIQUID_SURFACE + 0.3 - (k % 3) * 0.08;
+    const bottom = 0.95 + ((k * 53) % 7) * 0.1;
     const pts: THREE.Vector3[] = [];
-    for (let s = 0; s <= 10; s++) {
-      const y = 2.32 - (s / 10) * len;
-      const r = rIn(y) - 0.018;
-      const t = theta + Math.sin(s * 0.9 + k) * 0.06;
+    for (let n = 0; n <= 14; n++) {
+      const y = top - (n / 14) * (top - bottom);
+      const wobble = Math.sin(n * 0.8 + k * 1.7) * 0.05; // lateral meander
+      const t = theta + wobble;
+      const r = rIn(y) - WALL_GAP * 0.72;
       pts.push(new THREE.Vector3(Math.cos(t) * r, y, Math.sin(t) * r));
     }
-    drizzle.add(mesh(`${NODE.drizzle}_${k}`, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.022 + (k % 3) * 0.008, 8), accent));
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const SEG = 48;
+    const geo = new THREE.TubeGeometry(curve, SEG, 1, 10);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const c = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    for (let i = 0; i <= SEG; i++) {
+      const t = i / SEG;
+      curve.getPointAt(t, c);
+      // thick at the rim, thin neck, then a rounded drop at the tip
+      const neck = 0.03 - 0.014 * t;
+      const drop = t > 0.82 ? 0.03 * Math.sin(((t - 0.82) / 0.18) * Math.PI * 0.92) : 0;
+      const r = Math.max(0.004, neck + drop);
+      for (let j = 0; j <= 10; j++) {
+        const idx = i * 11 + j;
+        v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(r).add(c);
+        pos.setXYZ(idx, v.x, v.y, v.z);
+      }
+    }
+    geo.computeVertexNormals();
+    drizzle.add(mesh(`${NODE.drizzle}_${k}`, geo, accent));
   }
   root.add(drizzle);
 
