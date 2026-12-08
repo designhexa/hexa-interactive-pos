@@ -82,9 +82,8 @@ export function buildRobot(variant: RobotVariant): Group {
  * Squircle patch laid over the front of the skull ellipsoid (semi-axes 3.48 / 2.93 / 3.11): a dense grid
  * so it can bend with the surface; its rim sinks into the shell so the visor reads as inset, not stuck-on.
  */
-function curvedPlate(w: number, h: number, cy: number, proud: number): BufferGeometry {
+function curvedPlate(w: number, h: number, cy: number, proud: number, cx = 0, n = 4.2, rimSink = 0.15): BufferGeometry {
   const N = 28;
-  const n = 4.2; // superellipse exponent → rounded rectangle
   const pos: number[] = [];
   const idx: number[] = [];
   for (let j = 0; j <= N; j++) {
@@ -93,11 +92,11 @@ function curvedPlate(w: number, h: number, cy: number, proud: number): BufferGeo
       const v = (j / N) * 2 - 1;
       const m = Math.max(Math.abs(u), Math.abs(v));
       const nn = (Math.abs(u) ** n + Math.abs(v) ** n) ** (1 / n) || 1;
-      const x = (u * m * (w / 2)) / nn;
+      const x = (u * m * (w / 2)) / nn + cx;
       const y = (v * m * (h / 2)) / nn + cy;
       const k = 1 - (x / 3.48) ** 2 - (y / 2.93) ** 2;
       const zs = 3.11 * Math.sqrt(Math.max(0.02, k));
-      const rim = m > 0.9 ? ((m - 0.9) / 0.1) * (proud + 0.15) : 0;
+      const rim = m > 0.9 ? ((m - 0.9) / 0.1) * (proud + rimSink) : 0;
       pos.push(x, y, zs + proud - rim);
     }
   }
@@ -152,27 +151,27 @@ function buildHexa(variant: RobotVariant): Group {
   root.add(body);
 
   // torso (slightly tapered feel via scale), neck, belt + white X
-  add(body, new Mesh(new CapsuleGeometry(1.45, 0.5, 10, 28), red), 'Torso', 0, 3.9, 0).scale.set(1.12, 1, 0.9);
-  add(body, new Mesh(new CylinderGeometry(0.95, 1.1, 0.5, 24), black), 'Neck', 0, 5.45, 0);
+  add(body, new Mesh(new CapsuleGeometry(1.8, 0.3, 12, 32), red), 'Torso', 0, 3.9, 0).scale.set(1.12, 1, 0.95);
+  add(body, new Mesh(new CylinderGeometry(1.2, 1.35, 0.5, 28), black), 'Neck', 0, 5.5, 0);
   const belt = new Group();
-  belt.name = 'Belt'; belt.position.y = 3.0; belt.scale.set(1.12, 1, 0.9);
-  add(belt, new Mesh(new TorusGeometry(1.46, 0.26, 12, 36), black), 'BeltRing').rotation.x = Math.PI / 2;
+  belt.name = 'Belt'; belt.position.y = 3.05; belt.scale.set(1.12, 1, 0.95);
+  add(belt, new Mesh(new TorusGeometry(1.66, 0.3, 14, 40), black), 'BeltRing').rotation.x = Math.PI / 2;
   body.add(belt);
-  for (const r of [Math.PI / 4, -Math.PI / 4]) add(body, new Mesh(new RoundedBoxGeometry(1.15, 0.26, 0.16, 2, 0.08), white), 'BuckleX', 0, 3.0, 1.62).rotation.z = r;
+  for (const r of [Math.PI / 4, -Math.PI / 4]) add(body, new Mesh(new RoundedBoxGeometry(1.4, 0.32, 0.18, 2, 0.1), white), 'BuckleX', 0, 3.05, 1.86).rotation.z = r;
   // chest badge: black hexagon, red inset, three white bars
-  const badge = hex(body, 0.95, black, 'Badge', 0, 4.35, 1.28);
-  hex(badge, 0.7, red, 'BadgeInset', 0, 0, 0.1);
-  for (const y of [0.28, 0, -0.28]) add(badge, new Mesh(new RoundedBoxGeometry(0.72, 0.12, 0.08, 2, 0.04), white), 'BadgeBar', 0, y, 0.2);
+  const badge = hex(body, 1.15, black, 'Badge', 0, 4.4, 1.6);
+  hex(badge, 0.86, red, 'BadgeInset', 0, 0, 0.1);
+  for (const y of [0.28, 0, -0.28]) add(badge, new Mesh(new RoundedBoxGeometry(0.86, 0.15, 0.08, 2, 0.05), white), 'BadgeBar', 0, y * 1.2, 0.2);
 
   // legs + boots
-  const legs: Array<[number, number, number]> = jump ? [[-0.95, 0.15, 0], [0.95, -1.1, 0.4]] : [[-0.95, 0, 0], [0.95, 0, 0]];
+  const legs: Array<[number, number, number]> = jump ? [[-1.0, 0.15, 0], [1.0, -1.1, 0.4]] : [[-1.0, 0, 0], [1.0, 0, 0]];
   legs.forEach(([x, rx, z], i) => {
     const leg = new Group();
     leg.name = i ? 'Leg_R' : 'Leg_L';
     leg.position.set(x, 2.4, z);
     leg.rotation.x = rx;
-    add(leg, new Mesh(new CapsuleGeometry(0.62, 0.7, 8, 16), red), 'Leg', 0, -0.85, 0);
-    add(leg, new Mesh(new SphereGeometry(0.95, 24, 18), black), 'Boot', 0, -1.85, 0.3).scale.set(1, 0.6, 1.4);
+    add(leg, new Mesh(new CapsuleGeometry(0.82, 0.5, 10, 20), red), 'Leg', 0, -0.9, 0);
+    add(leg, new Mesh(new SphereGeometry(1.15, 28, 20), black), 'Boot', 0, -1.9, 0.35).scale.set(1, 0.58, 1.4);
     body.add(leg);
   });
 
@@ -180,12 +179,13 @@ function buildHexa(variant: RobotVariant): Group {
   const arm = (side: -1 | 1, rotZ: number, rotX: number, thumbUp: boolean) => {
     const g = new Group();
     g.name = side < 0 ? 'Arm_L' : 'Arm_R';
-    g.position.set(side * 1.85, 4.85, 0);
+    g.position.set(side * 2.05, 4.95, 0);
+    add(g, new Mesh(new SphereGeometry(0.85, 24, 18), red), 'Shoulder');
     g.rotation.set(rotX, 0, rotZ);
-    add(g, new Mesh(new CapsuleGeometry(0.62, 1.0, 8, 16), red), 'Sleeve', 0, -0.85, 0);
-    add(g, new Mesh(new TorusGeometry(0.63, 0.17, 10, 24), white), 'Stripe', 0, -1.3, 0).rotation.x = Math.PI / 2;
-    add(g, new Mesh(new SphereGeometry(0.85, 24, 18), black), 'Glove', 0, -2.45, 0.1).scale.set(1.05, 0.85, 1.15);
-    if (thumbUp) add(g, new Mesh(new CapsuleGeometry(0.24, 0.5, 4, 10), black), 'Thumb', side * 0.15, -1.75, 0.3);
+    add(g, new Mesh(new CapsuleGeometry(0.8, 0.9, 10, 20), red), 'Sleeve', 0, -0.95, 0);
+    add(g, new Mesh(new TorusGeometry(0.82, 0.19, 12, 28), white), 'Stripe', 0, -1.45, 0).rotation.x = Math.PI / 2;
+    add(g, new Mesh(new SphereGeometry(1.0, 28, 20), black), 'Glove', 0, -2.6, 0.1).scale.set(1.05, 0.88, 1.15);
+    if (thumbUp) add(g, new Mesh(new CapsuleGeometry(0.3, 0.55, 4, 10), black), 'Thumb', side * 0.15, -1.9, 0.35);
     body.add(g);
   };
   if (variant.pose === 'fist') {
@@ -204,14 +204,16 @@ function buildHexa(variant: RobotVariant): Group {
   add(head, new Mesh(new SphereGeometry(3.05, 48, 32), red), 'Skull').scale.set(1.14, 0.96, 1.02);
   add(head, new Mesh(curvedPlate(5.7, 3.3, -0.2, 0.18), visor), 'Visor');
   add(head, new Mesh(curvedPlate(1.9, 0.5, 1.6, 0.18), visor), 'VisorNotch');
+  // eyes live INSIDE the visor: ellipse patches hugging the visor surface (no protrusion)
+  const surf = (x: number, y: number) => 3.11 * Math.sqrt(Math.max(0.02, 1 - (x / 3.48) ** 2 - (y / 2.93) ** 2));
   const glow = (name: string, x: number) => {
-    const m = add(head, new Mesh(new CapsuleGeometry(0.44, 0.85, 8, 16), eye), name, x, -0.2, 3.25);
-    m.scale.z = 0.4;
-    add(head, new Mesh(new SphereGeometry(0.13, 10, 8), white), `${name}_Glint`, x - 0.12, 0.2, 3.45);
+    add(head, new Mesh(curvedPlate(1.0, 1.9, -0.2, 0.2, x, 2, 0.05), eye), name);
+    add(head, new Mesh(curvedPlate(0.3, 0.4, 0.35, 0.22, x - 0.15, 2, 0.02), white), `${name}_Glint`);
   };
   if (variant.pose === 'thumb') {
     for (const r of [0.8, -0.8]) {
-      add(head, new Mesh(new BoxGeometry(0.95, 0.24, 0.12), eye), 'Eye_L', -1.25 - r * 0.15, -0.2 + (r > 0 ? -0.3 : 0.3), 3.2).rotation.z = r;
+      const x = -1.3 - r * 0.15, y = -0.2 + (r > 0 ? -0.35 : 0.35);
+      add(head, new Mesh(new BoxGeometry(1.0, 0.26, 0.06), eye), 'Eye_L', x, y, surf(x, y) + 0.2).rotation.z = r;
     }
     glow('Eye_R', 1.35);
   } else {

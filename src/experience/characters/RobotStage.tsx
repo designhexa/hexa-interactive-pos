@@ -28,7 +28,7 @@ export default function RobotStage({ id, interactive = false }: { id: string; in
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ position: [0, 1.6, 30], fov: 32 }}
+      camera={{ position: [0, 1.6, 31], fov: 32 }}
       gl={{ antialias: true, alpha: true, toneMapping: NeutralToneMapping }}
       aria-label="Karakter robot 3D"
     >
