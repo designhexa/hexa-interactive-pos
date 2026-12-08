@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry,
+  BoxGeometry, BufferGeometry, CapsuleGeometry, DoubleSide, Float32BufferAttribute, Vector3, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -79,100 +79,165 @@ export function buildRobot(variant: RobotVariant): Group {
 }
 
 /**
- * Maskot Hexa (dari gambar): kepala merah dengan visor hitam + mata cyan, headphone hitam,
- * dua antena, logo kubus di dahi, badan merah dengan sabuk hitam + gesper X, sarung tangan & sepatu hitam.
+ * Squircle patch laid over the front of the skull ellipsoid (semi-axes 3.48 / 2.93 / 3.11): a dense grid
+ * so it can bend with the surface; its rim sinks into the shell so the visor reads as inset, not stuck-on.
+ */
+function curvedPlate(w: number, h: number, cy: number, proud: number): BufferGeometry {
+  const N = 28;
+  const n = 4.2; // superellipse exponent → rounded rectangle
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= N; j++) {
+    for (let i = 0; i <= N; i++) {
+      const u = (i / N) * 2 - 1;
+      const v = (j / N) * 2 - 1;
+      const m = Math.max(Math.abs(u), Math.abs(v));
+      const nn = (Math.abs(u) ** n + Math.abs(v) ** n) ** (1 / n) || 1;
+      const x = (u * m * (w / 2)) / nn;
+      const y = (v * m * (h / 2)) / nn + cy;
+      const k = 1 - (x / 3.48) ** 2 - (y / 2.93) ** 2;
+      const zs = 3.11 * Math.sqrt(Math.max(0.02, k));
+      const rim = m > 0.9 ? ((m - 0.9) / 0.1) * (proud + 0.15) : 0;
+      pos.push(x, y, zs + proud - rim);
+    }
+  }
+  for (let j = 0; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      const a = j * (N + 1) + i;
+      idx.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Maskot Hexa — mengikuti turnaround sheet: kepala besar (egg), visor hitam bertakik dengan mata biru,
+ * headphone cincin hitam + tutup merah, dua antena tipis tinggi, logo kubus di dahi, badan kecil,
+ * lencana heksagon di dada, sabuk hitam + X putih, lengan pose-A dengan strip putih, sarung tangan & sepatu hitam.
  */
 function buildHexa(variant: RobotVariant): Group {
   const root = new Group();
   root.name = 'Robot';
-  const red = mat(variant.body, 0.32);
-  const black = mat('#1b1416', 0.4, 0.1);
-  const white = mat('#f6f2ee', 0.5);
-  const visor = mat('#0a0c12', 0.1, 0.4);
-  const eye = new MeshStandardMaterial({ color: variant.eye, emissive: variant.eye, emissiveIntensity: 1.8, roughness: 0.4 });
+  const red = mat(variant.body, 0.3);
+  const black = mat('#141012', 0.4, 0.1);
+  const gray = mat('#38363a', 0.45, 0.2);
+  const white = mat('#f6f2ee', 0.45);
+  const visor = mat('#050507', 0.08, 0.5);
+  visor.side = DoubleSide;
+  const eye = new MeshStandardMaterial({ color: variant.eye, emissive: variant.eye, emissiveIntensity: 1.6, roughness: 0.3 });
   const add = (parent: Group, m: Mesh, name: string, x = 0, y = 0, z = 0) => {
     m.name = name; m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+  };
+  /** Flat hexagon plate facing +z (pointy-top). */
+  const hex = (parent: Group, r: number, material: MeshStandardMaterial, name: string, x: number, y: number, z: number, tilt = 0) => {
+    const g = new Group();
+    g.position.set(x, y, z);
+    g.rotation.x = tilt;
+    const m = new Mesh(new CylinderGeometry(r, r, 0.16, 6), material);
+    m.name = name; m.rotation.set(Math.PI / 2, 0, 0);
+    m.rotation.y = 0;
+    g.add(m);
+    m.rotateOnWorldAxis(new Vector3(0, 0, 1), Math.PI / 6);
+    parent.add(g);
+    return g;
   };
   const jump = variant.pose === 'fist';
   const body = new Group();
   body.name = 'Body';
-  body.position.y = jump ? 1.6 : 0;
+  body.position.y = jump ? 1.5 : 0;
   root.add(body);
 
-  // torso + belt + X buckle + chest badge
-  add(body, new Mesh(new CapsuleGeometry(1.55, 1.0, 8, 24), red), 'Torso', 0, 3.0, 0);
-  add(body, new Mesh(new TorusGeometry(1.78, 0.2, 10, 32), black), 'Belt', 0, 2.4, 0).rotation.x = Math.PI / 2;
-  add(body, new Mesh(new RoundedBoxGeometry(1.1, 0.9, 0.3, 3, 0.15), white), 'Buckle', 0, 2.4, 1.78);
-  for (const r of [Math.PI / 4, -Math.PI / 4]) add(body, new Mesh(new BoxGeometry(0.8, 0.14, 0.12), black), 'BuckleX', 0, 2.4, 1.97).rotation.z = r;
-  add(body, new Mesh(new RoundedBoxGeometry(0.9, 1.0, 0.2, 3, 0.15), black), 'Badge', 0, 3.7, 1.55);
-  for (const y of [3.9, 3.7, 3.5]) add(body, new Mesh(new BoxGeometry(0.55, 0.08, 0.06), red), 'BadgeLine', 0, y, 1.68);
+  // torso (slightly tapered feel via scale), neck, belt + white X
+  add(body, new Mesh(new CapsuleGeometry(1.45, 0.5, 10, 28), red), 'Torso', 0, 3.9, 0).scale.set(1.12, 1, 0.9);
+  add(body, new Mesh(new CylinderGeometry(0.95, 1.1, 0.5, 24), black), 'Neck', 0, 5.45, 0);
+  const belt = new Group();
+  belt.name = 'Belt'; belt.position.y = 3.0; belt.scale.set(1.12, 1, 0.9);
+  add(belt, new Mesh(new TorusGeometry(1.46, 0.26, 12, 36), black), 'BeltRing').rotation.x = Math.PI / 2;
+  body.add(belt);
+  for (const r of [Math.PI / 4, -Math.PI / 4]) add(body, new Mesh(new RoundedBoxGeometry(1.15, 0.26, 0.16, 2, 0.08), white), 'BuckleX', 0, 3.0, 1.62).rotation.z = r;
+  // chest badge: black hexagon, red inset, three white bars
+  const badge = hex(body, 0.95, black, 'Badge', 0, 4.35, 1.28);
+  hex(badge, 0.7, red, 'BadgeInset', 0, 0, 0.1);
+  for (const y of [0.28, 0, -0.28]) add(badge, new Mesh(new RoundedBoxGeometry(0.72, 0.12, 0.08, 2, 0.04), white), 'BadgeBar', 0, y, 0.2);
 
-  // legs
-  const legs: Array<[number, number, number, number]> = jump ? [[-0.9, 0.9, 0.2, 0.25], [1.0, 1.7, 0.9, -0.9]] : [[-0.95, 0.5, 0, 0], [0.95, 0.5, 0, 0]];
-  legs.forEach(([x, y, z, rx], i) => {
+  // legs + boots
+  const legs: Array<[number, number, number]> = jump ? [[-0.95, 0.15, 0], [0.95, -1.1, 0.4]] : [[-0.95, 0, 0], [0.95, 0, 0]];
+  legs.forEach(([x, rx, z], i) => {
     const leg = new Group();
     leg.name = i ? 'Leg_R' : 'Leg_L';
-    leg.position.set(x, y + (jump ? 0.9 : 1.1), z);
+    leg.position.set(x, 2.4, z);
     leg.rotation.x = rx;
-    add(leg, new Mesh(new CapsuleGeometry(0.62, 0.9, 6, 16), red), 'Thigh', 0, 0.3, 0);
-    add(leg, new Mesh(new SphereGeometry(0.95, 24, 18), black), 'Boot', 0, -0.7, 0.2).scale.set(1, 0.8, 1.25);
+    add(leg, new Mesh(new CapsuleGeometry(0.62, 0.7, 8, 16), red), 'Leg', 0, -0.85, 0);
+    add(leg, new Mesh(new SphereGeometry(0.95, 24, 18), black), 'Boot', 0, -1.85, 0.3).scale.set(1, 0.6, 1.4);
     body.add(leg);
   });
 
-  // arms: pose-driven (static; animated only by the idle bob)
-  const arm = (side: -1 | 1, rotZ: number, rotX: number, thumbUp: boolean, fist: boolean) => {
+  // arms (A-pose by default) with white strip and black mitten glove
+  const arm = (side: -1 | 1, rotZ: number, rotX: number, thumbUp: boolean) => {
     const g = new Group();
     g.name = side < 0 ? 'Arm_L' : 'Arm_R';
-    g.position.set(side * 2.0, 4.3, 0);
+    g.position.set(side * 1.85, 4.85, 0);
     g.rotation.set(rotX, 0, rotZ);
-    add(g, new Mesh(new CapsuleGeometry(0.55, 1.1, 6, 16), red), 'Sleeve', 0, -0.8, 0);
-    add(g, new Mesh(new TorusGeometry(0.58, 0.1, 8, 20), white), 'Stripe', 0, -0.35, 0).rotation.x = Math.PI / 2;
-    const hand = add(g, new Mesh(new SphereGeometry(0.78, 24, 18), black), 'Glove', 0, -1.9, 0);
-    if (thumbUp) add(g, new Mesh(new CapsuleGeometry(0.22, 0.45, 4, 10), black), 'Thumb', 0.05, -1.2, 0.1);
-    if (fist) hand.scale.set(1, 1.05, 1);
+    add(g, new Mesh(new CapsuleGeometry(0.62, 1.0, 8, 16), red), 'Sleeve', 0, -0.85, 0);
+    add(g, new Mesh(new TorusGeometry(0.63, 0.17, 10, 24), white), 'Stripe', 0, -1.3, 0).rotation.x = Math.PI / 2;
+    add(g, new Mesh(new SphereGeometry(0.85, 24, 18), black), 'Glove', 0, -2.45, 0.1).scale.set(1.05, 0.85, 1.15);
+    if (thumbUp) add(g, new Mesh(new CapsuleGeometry(0.24, 0.5, 4, 10), black), 'Thumb', side * 0.15, -1.75, 0.3);
     body.add(g);
   };
   if (variant.pose === 'fist') {
-    arm(1, Math.PI * 0.85, 0.3, false, true); // raised fist
-    arm(-1, -0.5, -0.3, false, false);
+    arm(1, Math.PI * 0.85, 0.3, false);
+    arm(-1, -0.6, -0.3, false);
   } else {
-    arm(1, Math.PI * 0.78, 0.6, true, false); // thumbs-up
-    arm(-1, -0.15, 0, false, false);
+    arm(1, Math.PI * 0.68, 0.35, true);
+    arm(-1, -0.6, 0, false);
   }
 
-  // head — big chibi proportions like the mascot art
+  // head
   const head = new Group();
   head.name = 'Head';
-  head.position.set(0, 7.3, 0);
+  head.position.set(0, 8.3, 0);
   body.add(head);
-  add(head, new Mesh(new SphereGeometry(3.0, 48, 32), red), 'Skull').scale.set(1.18, 0.98, 1.02);
-  // rounded black visor sitting proud of the shell, thin red rim comes from the shell around it
-  add(head, new Mesh(new RoundedBoxGeometry(5.5, 3.4, 1.4, 6, 1.0), visor), 'Visor', 0, -0.2, 2.45);
-  const glow = (name: string, w: number, h2: number, x: number, y: number, rot = 0) => {
-    const m = add(head, new Mesh(new CapsuleGeometry(w, h2, 6, 16), eye), name, x, y, 3.2);
-    m.rotation.z = rot; m.scale.z = 0.45;
+  add(head, new Mesh(new SphereGeometry(3.05, 48, 32), red), 'Skull').scale.set(1.14, 0.96, 1.02);
+  add(head, new Mesh(curvedPlate(5.7, 3.3, -0.2, 0.18), visor), 'Visor');
+  add(head, new Mesh(curvedPlate(1.9, 0.5, 1.6, 0.18), visor), 'VisorNotch');
+  const glow = (name: string, x: number) => {
+    const m = add(head, new Mesh(new CapsuleGeometry(0.44, 0.85, 8, 16), eye), name, x, -0.2, 3.25);
+    m.scale.z = 0.4;
+    add(head, new Mesh(new SphereGeometry(0.13, 10, 8), white), `${name}_Glint`, x - 0.12, 0.2, 3.45);
   };
   if (variant.pose === 'thumb') {
-    // left eye: ">" chevron, right eye: oval
     for (const r of [0.8, -0.8]) {
-      const m = add(head, new Mesh(new BoxGeometry(0.95, 0.22, 0.12), eye), 'Eye_L', -1.2 - r * 0.15, -0.2 + (r > 0 ? -0.3 : 0.3), 3.15);
-      m.rotation.z = r;
+      add(head, new Mesh(new BoxGeometry(0.95, 0.24, 0.12), eye), 'Eye_L', -1.25 - r * 0.15, -0.2 + (r > 0 ? -0.3 : 0.3), 3.2).rotation.z = r;
     }
-    glow('Eye_R', 0.42, 0.9, 1.25, -0.2);
+    glow('Eye_R', 1.35);
   } else {
-    glow('Eye_L', 0.5, 0.85, -1.25, -0.2);
-    glow('Eye_R', 0.5, 0.85, 1.25, -0.2);
+    glow('Eye_L', -1.35);
+    glow('Eye_R', 1.35);
   }
-  // forehead cube logo (black hex badge)
-  add(head, new Mesh(new CylinderGeometry(0.62, 0.62, 0.16, 6), black), 'Logo', 0, 2.05, 2.15).rotation.x = Math.PI / 2 - 0.62;
-  // headphones + side antennas
+  // forehead cube logo: black hexagon outline + inner "Y"
+  const logo = hex(head, 0.62, black, 'Logo', 0, 2.1, 2.2, -0.55);
+  hex(logo, 0.46, red, 'LogoInset', 0, 0, 0.05);
+  for (const r of [0, (Math.PI * 2) / 3, (-Math.PI * 2) / 3]) {
+    const bar = add(logo, new Mesh(new BoxGeometry(0.1, 0.34, 0.08), black), 'LogoEdge', 0, 0, 0.12);
+    bar.position.set(-Math.sin(r) * 0.17, Math.cos(r) * 0.17, 0.12);
+    bar.rotation.z = r;
+  }
+  // headphones + thin tall antennas
   for (const s of [-1, 1]) {
     const n = s < 0 ? 'L' : 'R';
-    add(head, new Mesh(new CylinderGeometry(1.25, 1.25, 1.1, 32), black), `Muff_${n}`, s * 3.45, -0.2, 0).rotation.z = Math.PI / 2;
-    add(head, new Mesh(new CylinderGeometry(0.85, 0.85, 0.22, 28), red), `MuffCap_${n}`, s * 4.05, -0.2, 0).rotation.z = Math.PI / 2;
-    add(head, new Mesh(new TorusGeometry(1.5, 0.1, 8, 24, Math.PI * 0.55), white), `Band_${n}`, s * 3.0, 0.6, 0).rotation.set(0, Math.PI / 2, s * 0.15 + 1.0);
-    const ant = add(head, new Mesh(new CapsuleGeometry(0.27, 2.1, 6, 12), red), `Antenna_${n}`, s * 3.7, 2.3, 0);
-    ant.rotation.z = -s * 0.2;
+    const cup = new Group();
+    cup.name = `Headphone_${n}`;
+    cup.position.set(s * 3.5, -0.3, 0);
+    cup.scale.set(1, 1.18, 1);
+    add(cup, new Mesh(new CylinderGeometry(1.3, 1.3, 0.9, 32), gray), 'Ring').rotation.z = Math.PI / 2;
+    add(cup, new Mesh(new CylinderGeometry(0.95, 0.95, 0.24, 28), red), 'Cap', s * 0.5, 0, 0).rotation.z = Math.PI / 2;
+    add(cup, new Mesh(new CylinderGeometry(1.0, 1.0, 0.2, 28), black), 'Inner', -s * 0.45, 0, 0).rotation.z = Math.PI / 2;
+    head.add(cup);
+    add(head, new Mesh(new CapsuleGeometry(0.2, 2.6, 6, 12), red), `Antenna_${n}`, s * 3.45, 2.3, -0.05).rotation.z = -s * 0.03;
   }
   return root;
 }
