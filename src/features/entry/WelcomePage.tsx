@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, LayoutDashboard, QrCode, ShoppingBasket } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, Bot, LayoutDashboard, QrCode, ShoppingBasket } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { SimulatedNote } from '@/components/brand/SimulatedNote';
@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OUTLET } from '@/data/outlet';
 import { TABLES, resolveTableToken } from '@/data/tables';
-import { getExperience, ProductArt } from '@/experience';
+import { CharacterPicker, RobotView } from '@/features/characters/CharacterPicker';
+import { useCharacter } from '@/stores/characterStore';
 import { sessionLabel, useSessionStore } from '@/stores/sessionStore';
 
 export default function WelcomePage() {
@@ -17,6 +18,9 @@ export default function WelcomePage() {
   const { session, startDineIn, startTakeaway } = useSessionStore();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const charId = useCharacter((c) => c.id);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  useEffect(() => { if (!charId) setPickerOpen(true); }, [charId]);
 
   const enter = (input: string, source: 'manual' | 'demo') => {
     const t = resolveTableToken(input);
@@ -43,13 +47,17 @@ export default function WelcomePage() {
             <h1 className="mt-1 text-4xl font-bold leading-[1.05]">{OUTLET.name}</h1>
             <p className="mt-3 text-sm text-cream/75">Pindai QR di mejamu untuk mulai memesan — tanpa antre, langsung dari ponsel.</p>
           </div>
-          <motion.div aria-hidden className="w-24 drop-shadow-2xl" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
-            <ProductArt descriptor={getExperience('hot-cappuccino')} className="w-full" />
+          <motion.div className="h-44 w-36" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
+            <RobotView id={charId ?? 'hexa-semangat'} />
           </motion.div>
         </div>
       </section>
 
       <main className="mx-auto max-w-xl space-y-6 px-5 py-8">
+        <Button size="xl" variant="outline" className="w-full" onClick={() => setPickerOpen(true)}>
+          <Bot className="size-5" /> {charId ? 'Ganti karakter' : 'Pilih karakter'}
+        </Button>
+        <CharacterPicker open={pickerOpen} onOpenChange={setPickerOpen} />
         {session && (
           <Button size="xl" className="w-full" onClick={() => navigate(from)}>
             Lanjutkan · {sessionLabel(session)} <ArrowRight className="ml-auto size-5" />
