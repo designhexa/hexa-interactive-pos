@@ -100,7 +100,7 @@ function buildHexa(variant: RobotVariant): Group {
   root.add(body);
 
   // torso + belt + X buckle + chest badge
-  add(body, new Mesh(new CapsuleGeometry(1.7, 1.5, 8, 24), red), 'Torso', 0, 3.2, 0);
+  add(body, new Mesh(new CapsuleGeometry(1.55, 1.0, 8, 24), red), 'Torso', 0, 3.0, 0);
   add(body, new Mesh(new TorusGeometry(1.78, 0.2, 10, 32), black), 'Belt', 0, 2.4, 0).rotation.x = Math.PI / 2;
   add(body, new Mesh(new RoundedBoxGeometry(1.1, 0.9, 0.3, 3, 0.15), white), 'Buckle', 0, 2.4, 1.78);
   for (const r of [Math.PI / 4, -Math.PI / 4]) add(body, new Mesh(new BoxGeometry(0.8, 0.14, 0.12), black), 'BuckleX', 0, 2.4, 1.97).rotation.z = r;
@@ -140,31 +140,39 @@ function buildHexa(variant: RobotVariant): Group {
     arm(-1, -0.15, 0, false, false);
   }
 
-  // head
+  // head — big chibi proportions like the mascot art
   const head = new Group();
   head.name = 'Head';
-  head.position.set(0, 6.9, 0);
+  head.position.set(0, 7.3, 0);
   body.add(head);
-  add(head, new Mesh(new SphereGeometry(2.6, 40, 28), red), 'Skull').scale.set(1.12, 0.95, 1);
-  const face = add(head, new Mesh(new SphereGeometry(2.1, 36, 24), visor), 'Visor', 0, -0.1, 1.2);
-  face.scale.set(1.15, 0.8, 0.6);
-  // eyes
+  add(head, new Mesh(new SphereGeometry(3.0, 48, 32), red), 'Skull').scale.set(1.18, 0.98, 1.02);
+  // rounded black visor sitting proud of the shell, thin red rim comes from the shell around it
+  add(head, new Mesh(new RoundedBoxGeometry(5.5, 3.4, 1.4, 6, 1.0), visor), 'Visor', 0, -0.2, 2.45);
+  const glow = (name: string, w: number, h2: number, x: number, y: number, rot = 0) => {
+    const m = add(head, new Mesh(new CapsuleGeometry(w, h2, 6, 16), eye), name, x, y, 3.2);
+    m.rotation.z = rot; m.scale.z = 0.45;
+  };
   if (variant.pose === 'thumb') {
-    for (const r of [0.6, -0.6]) add(head, new Mesh(new BoxGeometry(0.62, 0.14, 0.08), eye), 'Eye_L', -0.95, -0.1 + (r > 0 ? 0.22 : -0.22), 2.62).rotation.z = r;
-    add(head, new Mesh(new CapsuleGeometry(0.3, 0.55, 4, 12), eye), 'Eye_R', 0.95, -0.1, 2.62);
+    // left eye: ">" chevron, right eye: oval
+    for (const r of [0.8, -0.8]) {
+      const m = add(head, new Mesh(new BoxGeometry(0.95, 0.22, 0.12), eye), 'Eye_L', -1.2 - r * 0.15, -0.2 + (r > 0 ? -0.3 : 0.3), 3.15);
+      m.rotation.z = r;
+    }
+    glow('Eye_R', 0.42, 0.9, 1.25, -0.2);
   } else {
-    for (const s of [-1, 1]) add(head, new Mesh(new CapsuleGeometry(0.38, 0.6, 4, 12), eye), s < 0 ? 'Eye_L' : 'Eye_R', s * 0.95, -0.1, 2.62);
+    glow('Eye_L', 0.5, 0.85, -1.25, -0.2);
+    glow('Eye_R', 0.5, 0.85, 1.25, -0.2);
   }
-  // forehead cube logo
-  const logo = add(head, new Mesh(new CylinderGeometry(0.55, 0.55, 0.14, 6), black), 'Logo', 0, 1.65, 2.05);
-  logo.rotation.x = Math.PI / 2 - 0.5;
-  // headphones + antennas
+  // forehead cube logo (black hex badge)
+  add(head, new Mesh(new CylinderGeometry(0.62, 0.62, 0.16, 6), black), 'Logo', 0, 2.05, 2.15).rotation.x = Math.PI / 2 - 0.62;
+  // headphones + side antennas
   for (const s of [-1, 1]) {
-    add(head, new Mesh(new CylinderGeometry(0.95, 0.95, 0.9, 28), black), `Muff_${s < 0 ? 'L' : 'R'}`, s * 2.85, -0.1, 0).rotation.z = Math.PI / 2;
-    add(head, new Mesh(new CylinderGeometry(0.62, 0.62, 0.2, 24), red), `MuffCap_${s < 0 ? 'L' : 'R'}`, s * 3.35, -0.1, 0).rotation.z = Math.PI / 2;
-    add(head, new Mesh(new TorusGeometry(0.9, 0.07, 8, 24, Math.PI), white), `HeadbandStripe_${s < 0 ? 'L' : 'R'}`, s * 2.4, 0.9, 0).rotation.set(0, Math.PI / 2, s * 0.3);
-    const ant = add(head, new Mesh(new CapsuleGeometry(0.2, 1.7, 4, 10), red), `Antenna_${s < 0 ? 'L' : 'R'}`, s * 3.1, 1.9, 0);
-    ant.rotation.z = -s * 0.22;
+    const n = s < 0 ? 'L' : 'R';
+    add(head, new Mesh(new CylinderGeometry(1.25, 1.25, 1.1, 32), black), `Muff_${n}`, s * 3.45, -0.2, 0).rotation.z = Math.PI / 2;
+    add(head, new Mesh(new CylinderGeometry(0.85, 0.85, 0.22, 28), red), `MuffCap_${n}`, s * 4.05, -0.2, 0).rotation.z = Math.PI / 2;
+    add(head, new Mesh(new TorusGeometry(1.5, 0.1, 8, 24, Math.PI * 0.55), white), `Band_${n}`, s * 3.0, 0.6, 0).rotation.set(0, Math.PI / 2, s * 0.15 + 1.0);
+    const ant = add(head, new Mesh(new CapsuleGeometry(0.27, 2.1, 6, 12), red), `Antenna_${n}`, s * 3.7, 2.3, 0);
+    ant.rotation.z = -s * 0.2;
   }
   return root;
 }
